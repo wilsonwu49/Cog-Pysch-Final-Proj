@@ -94,7 +94,7 @@ header{padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)
 .card p{margin:4px 0}
 .small{font-size:.88rem;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-body[data-screen=recap] .phone,body[data-screen=exhibit] .phone,body[data-screen=quiz] .phone{max-width:780px}
+body[data-screen=recap] .phone,body[data-screen=exhibit] .phone{max-width:780px}
 .page{padding:28px 24px 48px;overflow-y:auto;gap:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:-28px;background:var(--bg);padding:10px 0;z-index:2;border-bottom:1px solid var(--line)}
 .tab{border:1px solid var(--edge);background:var(--card);border-radius:999px;padding:0 14px;font-size:.9rem;min-height:40px}
@@ -112,13 +112,6 @@ body[data-screen=recap] .phone,body[data-screen=exhibit] .phone,body[data-screen
 .tcard h4{margin:16px 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .tcard p{margin:0 0 6px;line-height:1.6}
 .moments{margin:4px 0 0;padding-left:20px;line-height:1.5}
-.q{border:1px solid var(--edge);border-radius:16px;padding:14px 16px;background:var(--card)}
-.q .hl{font-weight:600;margin:0 0 10px;font-size:1.05rem}
-.opts{display:flex;flex-wrap:wrap;gap:6px}
-.opt{border:1px solid var(--edge);background:var(--bg);border-radius:999px;padding:0 12px;font-size:.88rem;min-height:40px}
-.opt.right{background:var(--good);color:#fff;border-color:var(--good)}
-.opt.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
-.fb{margin:10px 0 0;line-height:1.5}
 .refs p{padding-left:2em;text-indent:-2em}
 .btnrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .what{line-height:1.55}
@@ -184,16 +177,9 @@ body[data-screen=recap] .phone,body[data-screen=exhibit] .phone,body[data-screen
 <h2 tabindex="-1">Here's what you did</h2>
 <p class="lead" id="rsum"></p>
 <div class="list" id="cards"></div>
-<div class="btnrow"><button class="primary" id="toquiz">Spot the trick</button><button class="link" id="toexhibit">Read the full exhibit</button><button class="link restart">Play again</button></div>
+<div class="btnrow"><button class="primary" id="toexhibit">Read the full exhibit</button><button class="link restart">Play again</button></div>
 </section>
 
-<section class="screen page" id="quiz" hidden>
-<h2 tabindex="-1">Spot the trick</h2>
-<p class="lead">Each of these Velmont posts leans on one tactic. Tap the one you think it is.</p>
-<div class="list" id="qs"></div>
-<p class="lead" id="qscore"></p>
-<div class="btnrow"><button class="primary" id="quiz2ex">Read the full exhibit</button><button class="link restart">Play again</button></div>
-</section>
 
 <section class="screen page" id="exhibit" hidden>
 <h2 tabindex="-1">Why Familiar Things Feel True</h2>
@@ -417,16 +403,6 @@ why:"People judge what's true partly by how much experts agree. Koehler found th
 spot:"Look at how many informed people are on each side, not just whether each side got a quote."}
 ];
 
-const QUIZ=[
-{hl:"\"If the budget passes, Velmont LOSES its pool forever. Act now before it's too late.\"",a:"framing",why:"The facts are about a budget vote, but the wording turns it into a permanent loss with a deadline. Describing the same facts as a loss can change how people react and what they choose."},
-{hl:"@VelmontCityHallNews: \"Officials are quietly confirming that the farmers market is moving out of town.\"",a:"fake",why:"The account name sounds official, but nothing says it belongs to the town. A week later, people tend to remember \"city hall said so\" and forget which account it was."},
-{hl:"\"My aunt waited three hours at the permit office after the new system came in. So much for 'faster service.'\"",a:"anecdote",why:"One vivid story is standing in for how the system works for everyone. The question is what the waits look like across all visitors, not one."},
-{hl:"\"Is the farmers market really moving? We asked one vendor who says yes and one who says no. You decide.\"",a:"balance",why:"Giving one voice to each side makes it look evenly split, even if nearly everyone involved knows the answer. That changes how much agreement readers think exists."},
-{hl:"Posted at 12:40 a.m., to a feed full of people half-watching TV: \"Heard the recycling pickup is ending next month. Just passing it along.\"",a:"timing",why:"Nothing in the post is persuasive on its own. It counts on people seeing it while tired and distracted, when they go with a first impression instead of checking."},
-{hl:"\"The Ledger 'fact-checked' my post about the pool? Of course they did. That just tells you they're in on it. Not deleting anything.\"",a:"perseverance",why:"The correction gets treated as more proof of the original claim. Once people have reasons for a belief, they tend to keep it even after the evidence is knocked out."},
-{hl:"\"You've probably seen this already, but here it is again: the bus route is being cut. Share so everyone sees it.\"",a:"repetition",why:"No new evidence, just another exposure. Each time people see a claim, it gets a little easier to process, and that ease tends to feel like truth."}
-];
-
 const EXHIBIT=[
 {id:"info",tab:"Info",html:`<p>Velmont Viral is a short game where you try to spread a false rumor around a small town. Each choice is based on a finding from cognitive psychology, and the recap at the end explains the ones you used. In the game, the Algorithm is the feed's narrator, Pat is a neighbor with a secondhand story, Ruth is a commenter who asks for sources, and the Velmont Ledger is the town paper that fact-checks you.</p>
 <h3>1. The phenomenon</h3>
@@ -622,24 +598,6 @@ $("#rsum").textContent="You used "+n+" of "+TACTICS.length+" tactics. Each card 
 show("recap");
 }
 
-function quiz(){
-const box=$("#qs");box.replaceChildren();let score=0,done=0;$("#qscore").textContent="";
-QUIZ.forEach((q,i)=>{
-const d=el("div","q");d.append(el("p","hl",(i+1)+". "+q.hl));
-const o=el("div","opts"),fb=el("p","fb");fb.setAttribute("aria-live","polite");
-TACTICS.forEach(t=>{const b=el("button","opt",t.name);b.onclick=()=>{
-if(d.dataset.done)return;d.dataset.done=1;done++;
-const right=t.id===q.a;if(right)score++;
-b.classList.add(right?"right":"wrong");
-if(!right)[...o.children].find(x=>x.textContent===TACTICS.find(z=>z.id===q.a).name).classList.add("right");
-fb.textContent=(right?"Right. ":"Not quite, it's "+TACTICS.find(z=>z.id===q.a).name.toLowerCase()+". ")+q.why;
-if(done===QUIZ.length)$("#qscore").textContent="You got "+score+" out of "+QUIZ.length+".";
-};o.append(b)});
-d.append(o,fb);box.append(d);
-});
-show("quiz");
-}
-
 function exhibit(){
 const tabs=$("#tabs");tabs.replaceChildren();
 EXHIBIT.forEach((x,i)=>{const b=el("button","tab",x.tab);b.setAttribute("role","tab");b.onclick=()=>openTab(i);tabs.append(b)});
@@ -699,9 +657,7 @@ $("#skip").onclick=guard(()=>exhibit());
 $$(".back").forEach(b=>b.onclick=guard(()=>show(b.dataset.to)));
 $$(".restart").forEach(b=>b.onclick=guard(reset));
 $("#torecap").onclick=guard(recap);
-$("#toquiz").onclick=guard(quiz);
 $("#toexhibit").onclick=guard(()=>exhibit());
-$("#quiz2ex").onclick=guard(()=>exhibit());
 $("#restart").onclick=()=>{const r=$("#restart");if(r.classList.contains("armed"))return reset();r.classList.add("armed");r.textContent="Tap again to restart";later(()=>{r.classList.remove("armed");r.textContent="Restart"},3000)};
 $("#log").addEventListener("click",speedUp);
 $("#log").addEventListener("scroll",()=>{const l=$("#log");stick=l.scrollHeight-l.scrollTop-l.clientHeight<80},{passive:true});
