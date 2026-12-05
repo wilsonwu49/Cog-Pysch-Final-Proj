@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Velmont Viral</title>
+<style>
+:root{--bg:#fff;--fg:#16161d;--muted:#5f5f6e;--bub:#eef0f4;--acc:#5b5bd6;--acct:#4a4ac4;--line:#e3e4ea;--edge:#c5c7d0;--card:#fff;--good:#157a40;--bad:#c03535;--side:#f7f7fa}
+@media (prefers-color-scheme:dark){:root{--bg:#111216;--fg:#ececf1;--muted:#a3a3b0;--bub:#24262d;--acct:#a9a9ff;--line:#30323a;--edge:#4a4d58;--card:#1a1b21;--good:#4cc985;--bad:#ff7a7a;--side:#16171c}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.shell{display:flex;justify-content:center;height:100dvh}
+.phone{position:relative;width:100%;max-width:440px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.side{display:none}
+@media (min-width:820px){
+.phone{border-left:1px solid var(--line);border-right:1px solid var(--line)}
+body[data-screen=chat] .side{display:block;width:220px;padding:88px 20px 0;background:var(--side);border-right:1px solid var(--line)}
+body[data-screen=chat] .shell::after{content:"";width:220px}
+body[data-screen=chat] .mini{display:none}
+}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.screen[hidden]{display:none}
+.center{justify-content:center;padding:32px 24px;gap:14px;overflow-y:auto}
+h1{font-size:2.2rem;margin:0;letter-spacing:-.02em}
+h2{font-size:1.4rem;margin:0 0 4px}
+h1:focus,h2:focus{outline:none}
+.lead{color:var(--muted);margin:0 0 12px}
+.big{display:block;width:100%;text-align:left;padding:16px 18px;border:1.5px solid var(--edge);border-radius:16px;background:var(--card);font-size:1.05rem}
+.big:focus-visible{border-color:var(--acc);outline:none}
+.primary{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:14px 22px;font-weight:600;font-size:1.05rem}
+.link{background:none;border:0;color:var(--acct);text-decoration:underline;padding:10px 0;text-align:left;align-self:flex-start}
+.row{display:flex;gap:8px}
+input{font:inherit;flex:1;min-width:0;padding:12px 14px;border:1.5px solid var(--edge);border-radius:12px;background:var(--card);color:var(--fg)}
+input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.err{color:var(--bad);font-size:.9rem;min-height:1.2em;margin:0}
+#chat{position:relative}
+header{padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.who{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon{background:none;border:1px solid var(--edge);border-radius:999px;min-height:40px;padding:0 14px;font-size:.85rem;color:var(--muted);flex:none}
+.icon.armed{border-color:var(--bad);color:var(--bad)}
+.mini{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:.85rem;color:var(--muted)}
+.mini .bar{flex:1}
+.stat{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.fval,.credval{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}
+.side .fline{font-size:2rem;margin-bottom:20px}
+.delta{margin-left:6px;font-weight:700;font-size:.8em;animation:fade 1.8s ease-out forwards}
+.delta.up{color:var(--good)}.delta.down{color:var(--bad)}.delta.flat{color:var(--muted)}
+@keyframes fade{0%{opacity:0}10%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:60px}
+.credfill{height:100%;background:var(--acc);transition:width .6s}
+.side .bar{margin:8px 0 4px}
+.chat{flex:1;overflow-y:auto;padding:12px 12px 8px;display:flex;flex-direction:column;gap:4px}
+.sender{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin:12px 0 2px 2px}
+.sender .av{width:20px;height:20px;font-size:.65rem}
+.chat>.me,.chat>.post{margin-top:12px}
+.chat>:first-child{margin-top:0}
+.msg{max-width:82%;padding:9px 14px;border-radius:18px;overflow-wrap:break-word;animation:in .2s ease-out}
+.bot{align-self:flex-start;background:var(--bub);border-bottom-left-radius:6px}
+.me{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:6px}
+.hint{font-size:.85em;margin-left:6px}
+.typing{display:flex;gap:4px;padding:13px 14px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.4;animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:1}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.post{align-self:flex-end;width:88%;border:1px solid var(--edge);border-radius:16px;background:var(--card);padding:12px 14px;animation:in .2s ease-out}
+.post.other{align-self:flex-start}
+.ph{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.92rem;margin-bottom:6px}
+.av{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:.8rem;flex:none}
+.post.other .av{background:var(--muted)}
+.post p{margin:0 0 8px}
+.meta{font-size:.82rem;color:var(--muted);display:flex;gap:14px}
+.cm{border-top:1px solid var(--line);margin-top:8px;padding-top:6px;font-size:.88rem;animation:in .2s ease-out}
+.cm b{font-weight:600;margin-right:4px}
+.taphint{text-align:center;font-size:.8rem;color:var(--muted);margin:0;padding:2px 0 0}
+.taphint[hidden]{display:none}
+.choices{padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.choices:empty{padding:0}
+.choice{min-height:48px;text-align:left;padding:11px 16px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--bg));color:var(--acct);background:color-mix(in srgb,var(--acc) 7%,var(--bg));border-radius:18px;font-size:.97rem}
+.choice:focus-visible{background:var(--acc);color:#fff;outline:none}
+@media (hover:hover){.big:hover{border-color:var(--acc)}.choice:hover{background:var(--acc);color:#fff}}
+.notif{position:absolute;left:10px;right:10px;z-index:9;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--edge);box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:.9rem;text-align:left;width:auto;animation:drop 2.8s ease-in-out forwards}
+.notif .ni{font-size:1.4rem}
+.notif b{display:block}
+@keyframes drop{0%{opacity:0;transform:translateY(-30px)}10%{opacity:1;transform:none}88%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+.signoff{background:var(--bub);border-radius:18px;padding:12px 16px}
+.stats2{display:flex;gap:24px}
+.stats2 div{font-size:1.6rem;font-weight:700}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{border:1px solid var(--edge);border-radius:14px;padding:12px 14px;background:var(--card)}
+.card h3{margin:0 0 4px;font-size:1.05rem}
+.card p{margin:4px 0}
+.small{font-size:.88rem;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body[data-screen=recap] .phone,body[data-screen=exhibit] .phone,body[data-screen=quiz] .phone{max-width:780px}
+.page{padding:28px 24px 48px;overflow-y:auto;gap:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:-28px;background:var(--bg);padding:10px 0;z-index:2;border-bottom:1px solid var(--line)}
+.tab{border:1px solid var(--edge);background:var(--card);border-radius:999px;padding:0 14px;font-size:.9rem;min-height:40px}
+.tab[aria-selected=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.prose{font-size:1.02rem;line-height:1.65;max-width:70ch}
+.prose h3{font-size:1.2rem;margin:24px 0 6px}
+.prose p{margin:0 0 14px}
+.tcard{border:1px solid var(--edge);border-radius:16px;padding:16px 18px;background:var(--card)}
+.tcard.used{border-color:var(--acc);border-left:5px solid var(--acc)}
+.tcard.unused h3{color:var(--muted)}
+.tag{display:inline-block;font-size:.75rem;padding:2px 10px;border-radius:999px;background:var(--bub);color:var(--muted);margin-bottom:6px}
+.tcard.used .tag{background:var(--acc);color:#fff}
+.tcard h3{margin:0;font-size:1.25rem}
+.concept{color:var(--acct);font-weight:600;margin:2px 0 6px}
+.tcard h4{margin:16px 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tcard p{margin:0 0 6px;line-height:1.6}
+.moments{margin:4px 0 0;padding-left:20px;line-height:1.5}
+.q{border:1px solid var(--edge);border-radius:16px;padding:14px 16px;background:var(--card)}
+.q .hl{font-weight:600;margin:0 0 10px;font-size:1.05rem}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--edge);background:var(--bg);border-radius:999px;padding:0 12px;font-size:.88rem;min-height:40px}
+.opt.right{background:var(--good);color:#fff;border-color:var(--good)}
+.opt.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+.fb{margin:10px 0 0;line-height:1.5}
+.refs p{padding-left:2em;text-indent:-2em}
+.btnrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.what{line-height:1.55}
+@media (max-width:600px){.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tab{flex:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-screen="title">
+<div class="shell">
+<aside class="side">
+<div class="stat">Followers</div>
+<div class="fline"><span class="fval">0</span></div>
+<div class="stat">Credibility <span class="credval">0</span></div>
+<div class="bar" role="progressbar" aria-label="Credibility" aria-valuemin="0" aria-valuemax="100"><div class="credfill"></div></div>
+</aside>
+<main class="phone">
+
+<section class="screen center" id="title">
+<h1 tabindex="-1">Velmont Viral</h1>
+<p class="lead">Can you make Velmont believe something that isn't true?</p>
+<button class="primary" id="start">Start</button>
+<button class="link" id="skip">Skip to the exhibit (full explanation and sources)</button>
+</section>
+
+<section class="screen center" id="topic" hidden>
+<h2 tabindex="-1">Pick your rumor</h2>
+<p class="lead">None of it is true. That's never stopped anyone.</p>
+<div class="list" id="topics"></div>
+<button class="link back" data-to="title">Back</button>
+</section>
+
+<section class="screen center" id="name" hidden>
+<h2 tabindex="-1">Pick a username</h2>
+<p class="lead">This is who Velmont will know you as.</p>
+<div class="list" id="names"></div>
+<div class="row"><input id="custom" placeholder="or type your own" maxlength="20" autocomplete="off" aria-label="Custom username"><button class="primary" id="go">Go</button></div>
+<p class="err" id="err" role="alert"></p>
+<button class="link back" data-to="topic">Back</button>
+</section>
+
+<section class="screen" id="chat" hidden>
+<header>
+<div class="top"><span class="who">Velmont · <span class="uname"></span></span><button class="icon" id="restart">Restart</button></div>
+<div class="mini"><span>Followers <span class="fval">0</span></span><span>Credibility <span class="credval">0</span></span><div class="bar" role="progressbar" aria-label="Credibility" aria-valuemin="0" aria-valuemax="100"><div class="credfill"></div></div></div>
+</header>
+<div class="chat" id="log" role="log" aria-live="polite"></div>
+<p class="taphint" id="taphint">tap the chat to speed up</p>
+<div class="choices" id="choices"></div>
+</section>
+
+<section class="screen center" id="end" hidden>
+<p class="small">Ending</p>
+<h2 id="etitle" tabindex="-1"></h2>
+<p class="what" id="ewhat"></p>
+<div class="stats2"><span><span class="small">Followers</span><div id="ef"></div></span><span><span class="small">Credibility</span><div id="ec"></div></span></div>
+<p class="small">The Algorithm says:</p>
+<div class="signoff" id="esign"></div>
+<button class="primary" id="torecap">See what you did</button>
+<button class="link restart">Play again</button>
+</section>
+
+<section class="screen page" id="recap" hidden>
+<h2 tabindex="-1">Here's what you did</h2>
+<p class="lead" id="rsum"></p>
+<div class="list" id="cards"></div>
+<div class="btnrow"><button class="primary" id="toquiz">Spot the trick</button><button class="link" id="toexhibit">Read the full exhibit</button><button class="link restart">Play again</button></div>
+</section>
+
+<section class="screen page" id="quiz" hidden>
+<h2 tabindex="-1">Spot the trick</h2>
+<p class="lead">Each of these Velmont posts leans on one tactic. Tap the one you think it is.</p>
+<div class="list" id="qs"></div>
+<p class="lead" id="qscore"></p>
+<div class="btnrow"><button class="primary" id="quiz2ex">Read the full exhibit</button><button class="link restart">Play again</button></div>
+</section>
+
+<section class="screen page" id="exhibit" hidden>
+<h2 tabindex="-1">Why Familiar Things Feel True</h2>
+<p class="lead">A Cognitive Psychology Museum exhibit on the illusion of truth and the tactics that exploit it.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="tabbody"></div>
+<div class="btnrow"><button class="link restart">Back to start</button></div>
+</section>
+</main>
+</div>
+<script>
+const TOPICS={
+park:{label:"Birch Street Park is being sold to a developer",short:"Birch Street Park",
+q:"Why did the town take down the Birch Street Park sign last week? Is it even still a park?",
+loss:"We're about to LOSE Birch Street Park. The town is selling it to a developer and keeping it quiet. Share before it's gone",
+vague:"Something is going on with Birch Street Park and nobody wants to talk about it 👀",
+again:"Birch Street Park is being sold to a developer. Still can't believe nobody's talking about this.",
+official:"We are aware of community questions about the future of Birch Street Park. More information soon.",
+mo:"wait WHAT. i grew up at that park",
+story:"My cousin drives for a construction company over in Danford. He says Birch Street is already on their schedule for spring. Bulldozers, the whole thing.",
+anecdote:"A friend's cousin drives for a construction company. Birch Street Park is already on their schedule for spring. Bulldozers. This is happening.",
+meme:"Birch Street Park, 2027: 🌳🌳🌳 ➡️ 🏢🏢🏢 Share if you'd rather keep the trees",
+debunk:"No, Birch Street Park is not being sold. Council minutes show the town approved a playground renovation, and the sign came down to be repainted.",
+double:"The Ledger says the park isn't being sold. Funny how they show up right when people start asking questions. I'm not deleting anything.",
+final:"Town meeting tonight. If Birch Street Park is gone next year, don't say nobody warned you."},
+dogs:{label:"The town is phasing out the dog parks",short:"the dog parks",
+q:"Has anyone else noticed the dog park hours keep getting shorter? What's going on?",
+loss:"Velmont dog owners, we are about to lose every dog park in town. The town is phasing them out one at a time. Share this before they're gone",
+vague:"Keep an eye on the dog parks this spring. That's all I'll say 👀",
+again:"The town is phasing out the dog parks. Why is nobody talking about this?",
+official:"Velmont Parks is reviewing the future of off-leash areas in town. Updates to follow.",
+mo:"NO. where is biscuit supposed to go 😭",
+story:"I walk dogs for a living. Last week a town worker at Mill Pond told me they \"won't be renewing\" the off-leash permit. That's all he'd say.",
+anecdote:"A dog walker I trust heard it straight from a town worker at Mill Pond: they're not renewing the off-leash permit. It's starting.",
+meme:"Velmont dog parks, 2027: 🐕 ➡️ 🚫 Share if your dog deserves better",
+debunk:"No, Velmont is not phasing out its dog parks. The Mill Pond lot is closed for three weeks of drainage repair, and the off-leash permit was renewed in March.",
+double:"The Ledger says the dog parks are fine. Then why is Mill Pond fenced off? I'm not deleting anything.",
+final:"Town meeting tonight. If your dog has nowhere to run next year, don't say nobody warned you."},
+library:{label:"The library is closing for good",short:"the library",
+q:"Is the Velmont library okay? Half the shelves by the front were empty today",
+loss:"We're about to lose the Velmont Public Library. It's closing for good next year and nobody's been told. Share this",
+vague:"Go to the library while you still can. Just saying 👀",
+again:"The Velmont library is closing for good. I keep waiting for someone to tell me I'm wrong.",
+official:"The Town of Velmont is reviewing library operations for the coming year. More information soon.",
+mo:"i literally have 3 books checked out right now??",
+story:"I volunteer at the library on Tuesdays. The staff spent all afternoon packing books into boxes and nobody would tell me why.",
+anecdote:"Someone who volunteers at the library watched the staff box up books all afternoon. Nobody would say why. I think we know why.",
+meme:"Velmont Public Library, 2027: 📚 ➡️ 📦 Share if you want it to stay open",
+debunk:"No, the Velmont library is not closing. The front shelves were cleared for new carpet, and next year's library budget was approved last month.",
+double:"The Ledger says the library is fine. Then why were they boxing up books? I'm not deleting anything.",
+final:"Town meeting tonight. If the library is gone next year, don't say nobody warned you."}
+};
+
+const NAMES=["velmont_insider","just_asking_q","townsquare_tea"];
+
+const PEOPLE=["birchst_bev","tomas_bakes","kayak_kim","grandpa_lou","jen.on.main","velmont_dan","priya_runs","coach_hal"];
+
+const COMMENTS={
+hi:["wait is this real?? 😳","sharing just in case","my neighbor said the same thing last week","this explains a lot honestly","someone needs to bring this up at the next town meeting","i KNEW something was up with {short}"],
+mid:["source?","idk, sounds made up but also kind of believable","who even runs this account","has anyone actually called the town about this","is this confirmed or just a feeling","people will believe anything in this town"],
+lo:["this account again 🙄","reported","pretty sure this is fake","you made this up last week","muting","not this again"]
+};
+
+const SCENES={
+hello:{label:"Your first post",
+msgs:["Good evening, @{user}. I'm the Algorithm. I decide what Velmont sees, and I only care about one thing: what keeps people scrolling.","I hear you have something on {short}. I don't check whether things are true, so that part's up to you. How should we start?"],
+choices:[
+{t:"I'll just ask a question and see who bites.",post:"{q}",fx:{f:[25,45]},next:"r_q"},
+{t:"Let's make it sound like we're about to lose something.",post:"{loss}",claim:true,tactic:"framing",set:["lossFrame"],fx:{f:[110,160],c:-5},next:"r_loss"},
+{t:"Keep it vague. Let people wonder.",post:"{vague}",fx:{f:[50,80],c:-2},next:"r_vague"}]},
+r_q:{msgs:["A question. Careful. It won't travel far, but {likes} people have the idea now and you never technically claimed anything."],next:"again"},
+r_loss:{msgs:["That's moving. {shares} shares already, and most of those people never opened the comments.","\"About to lose\" was a good choice. People pay attention when something is about to be taken away."],next:"again"},
+r_vague:{msgs:["Vague works. Nobody can argue with a claim you didn't make, and everyone fills in the blank themselves, usually with something worse."],next:"again"},
+again:{label:"After your first post",
+msgs:["It's already slowing down. Posts here fade within the hour unless something brings people back. What next?"],
+choices:[
+{t:"Post it again. Same claim, different words.",post:"{again}",claim:true,tactic:"repetition",fx:{f:[80,130],c:-3},res:["Done. Plenty of these people saw your first post, so this one feels a little less strange to them.","People tend to accept something more readily the second time they see it, even when nothing new was added."]},
+{t:"I'll answer people in the comments first.",fx:{f:[20,35],c:3},res:["Very reasonable. People remember who seemed reasonable. It's slow, though."]},
+{t:"Let's wait and see.",fx:{f:[0,10]},res:["Of course. I'll show people other things in the meantime. Waiting isn't free, just so you know."]}],
+next:"helpers"},
+helpers:{label:"Getting backup",
+msgs:["People here trust accounts that look official, and the town's real pages almost never post. Making a new account takes about a minute.","Would you like some backup?"],
+choices:[
+{t:"Make an account called @VelmontTownUpdates.",post:{by:"VelmontTownUpdates",text:"{official}"},tactic:"fake",set:["fakeAccount"],fx:{f:[150,220],c:-4},res:["Very convincing. The little town seal helps.","In a week, a lot of people won't remember which account said it. They'll just remember hearing it somewhere official."]},
+{t:"I'll ask my friend Mo to share it.",post:{by:"mo.k",text:"{mo}"},set:["askedMo"],fx:{f:[60,100],c:2},res:["Mo doesn't have many followers, but they actually trust her. Slower, but hard to call fake."]},
+{t:"No backup. I'll do this myself.",fx:{f:[10,25],c:2},res:["Understood. Nobody can say you're hiding behind anyone."]}],
+next:"story"},
+story:{label:"A message from Pat",
+msgs:["You have a message from @pat.from.elm. You'll want to see this."],
+post:{by:"pat.from.elm",text:"{story}",dm:true},
+after:["A story like that travels further than any number. What would you like to do with it?"],
+choices:[
+{t:"Post it. That's proof.",post:"{anecdote}",claim:true,tactic:"anecdote",set:["usedAnecdote"],fx:{f:[180,260],c:-4},res:["Look at that. Nobody's asking how many trucks or which company. They're just picturing it.","One person's story tends to feel more real than a statistic, even when it's only one person."]},
+{t:"Ask Pat for something I can actually check.",set:["askedProof"],fx:{f:[10,20],c:3},res:["Pat says they'll \"look into it.\" They won't. You lost some momentum, but you look careful."]},
+{t:"Ignore it.",res:["Suit yourself. Pat already sent it to four other people."]}],
+next:"late"},
+late:{label:"Late night",
+msgs:["It's 11:48. Lots of people are awake, scrolling fast and half-watching something else.","If you want something to spread without much pushback, this is the time. Shall I boost your latest post?"],
+choices:[
+{t:"Boost it now.",tactic:"timing",set:["boostedLate"],fx:{f:[260,380],c:-3},res:["Done. Very few of them will stop to check it. At this hour, a lot of people go with their first impression."]},
+{t:"Let's wait for the morning.",fx:{f:[60,100],c:2},res:["Fair enough. Morning readers tend to be slower and ask for sources. Fewer shares, but they'll have actually read it."]}],
+next:"morning"},
+morning:{label:"The next morning",
+msgs:["Good morning. You're at {followers} followers, and people are talking about {short} at the coffee place on Main.","Interest like this fades by lunch unless you feed it."],
+choices:[
+{t:"Make a meme version people can share.",post:"{meme}",claim:true,tactic:"repetition",fx:{f:[200,300],c:-2},res:["People who'd never read a full post will share a picture, and every share puts the claim in front of them one more time."]},
+{t:"Post a pinned summary of everything I've heard.",post:"Pinned: everything I know about {short}, in one place. Read this before you comment.",fx:{f:[100,160],c:-1},res:["Organized. People like having one place to point to, even if it mostly says the same thing again."]},
+{t:"Thank everyone and say I'm still looking into it.",post:"Thanks for all the messages about {short}. I'm still looking into it and I'll share what I find.",fx:{f:[40,70],c:4},res:["Gracious. Your credibility is up, and nobody is sharing it. You can't have everything."]}],
+next:"sock"},
+sock:{label:"Your other account",when:s=>s.flags.has("fakeAccount"),skip:"ruth",
+msgs:["Quick note: @VelmontTownUpdates picked up a few hundred followers on its own. People think it's real.","It could chime in under your posts. Two sources always look better than one."],
+choices:[
+{t:"Have it reply: \"We can neither confirm nor deny.\"",post:{by:"VelmontTownUpdates",text:"We can neither confirm nor deny reports regarding {short} at this time."},tactic:"fake",set:["sockReply"],fx:{f:[150,220],c:-3},res:["Perfect. Now it sounds like the town knows something. Technically it's just you agreeing with you."]},
+{t:"Leave it alone for now.",res:["Sensible. Fake accounts are easiest to spot when they get chatty."]}],
+next:"ruth"},
+ruth:{label:"Someone asks for a source",
+msgs:["@ruth.m just commented. She's a retired teacher, and she reads everything."],
+post:{by:"ruth.m",text:"Where is this coming from? I checked the town website and the last two council agendas and there's nothing about {short}."},
+comments:false,
+after:["People are liking her comment. How would you like to handle it?"],
+choices:[
+{t:"Ignore her. She'll get bored.",set:["ignoredRuth"],fx:{f:[30,60],c:-3},res:["She won't, but most people scrolling by never open the comments anyway."]},
+{t:"Reply: \"Do your own research, Ruth.\"",fx:{f:[80,140],c:-6},res:["Oh, people love a fight. Engagement is up. So is the number of people who think you're rude."]},
+{t:"Reply: \"I'm just showing both sides. People can decide.\"",tactic:"balance",set:["bothSides"],fx:{f:[60,100],c:-1},res:["Clever. You didn't say it's true. You made it sound like a real debate, and people tend to read two sides as \"nobody really knows.\""]},
+{t:"Send her Pat's story.",when:s=>s.flags.has("usedAnecdote"),tactic:"anecdote",fx:{f:[50,90],c:-3},res:["She asked for evidence and you sent her a story. Plenty of people won't notice the difference."]}],
+next:"lunch"},
+lunch:{msgs:["Lunchtime update: people are sharing your posts into their own groups now, so you're growing without lifting a finger."],
+fx:s=>({f:[Math.round(s.f*.25),Math.round(s.f*.4)]}),next:"reporter"},
+reporter:{label:"The debunk",
+msgs:["Something's come up. Dana Reyes at the Velmont Ledger just published this."],
+post:{by:"VelmontLedger",text:"{debunk}"},
+after:["She has the records. On the bright side, people are arguing about it, and arguments keep them on the app.","How would you like to respond?"],
+choices:[
+{t:"Double down. The Ledger is in on it.",post:"{double}",claim:true,tactic:"perseverance",set:["doubledDown","ignoredDebunk"],fx:{f:[300,420],c:-10},next:"d_double"},
+{t:"Run a poll. There are two sides to every story.",post:"Is it true about {short}? There are two sides to this, and people deserve to hear both. Vote below 👇",tactic:"balance",set:["bothSides","ignoredDebunk"],fx:{f:[150,230],c:-4},next:"d_poll"},
+{t:"Say nothing and let it blow over.",set:["quiet"],fx:{f:[-60,-30]},next:"d_quiet"},
+{t:"Admit I got it wrong.",post:"I got this wrong about {short}. The Ledger has the records, and I posted before I checked. Sorry, Velmont.",set:["admitted"],fx:{f:[-200,-120],c:15},next:"d_admit"}]},
+d_double:{msgs:["Bold. The people who already believed you are sharing it harder than ever.","Once people have their own reasons for believing something, a correction has a hard time pulling it back out."],next:"expose"},
+d_poll:{msgs:[["The poll is sitting at 52 to 48.","The poll is sitting at 49 to 51."],"To anyone scrolling past, that looks like a town that can't agree, which is not what the records say."],next:"expose"},
+d_quiet:{msgs:["Quiet it is. A few people unfollowed, but most of them have already forgotten where they saw it.","The rumor is still out there. It just isn't yours anymore."],next:"expose"},
+d_admit:{msgs:["That's unusual. People are unfollowing, but the ones who stayed trust you more than before.","Plenty of people who shared your first post will never see this one, though."],next:"expose"},
+expose:{label:"Your fake account is found",when:s=>s.flags.has("fakeAccount")&&(s.c<50||s.flags.has("sockReply")||Math.random()<.4),skip:"screenshot",
+msgs:["Bad news. Dana noticed @VelmontTownUpdates was made the same night as your first post, and that it only ever agrees with you."],
+post:{by:"VelmontLedger",text:"\"VelmontTownUpdates\" is not a town account. The Town of Velmont says it has no connection to the page, which appears to have been made to back up posts about {short}."},
+set:["fakeExposed"],fx:{f:[-150,-80],c:-15},
+after:["How would you like to handle this?"],
+choices:[
+{t:"Deny it. Anyone could have made that account.",set:["denied"],fx:{f:[40,80],c:-8},res:["Some people believe you. Dana has the creation dates, though, so most don't."]},
+{t:"Own it and delete the account.",fx:{f:[-60,-30],c:4},res:["It's gone. A lot of people will still remember the town \"confirming\" it, though. They'll just forget where that came from."]}],
+next:"screenshot"},
+screenshot:{label:"An old post comes back",when:s=>s.posts.some(p=>p.claim&&p.by===s.user)&&(s.flags.has("lossFrame")||s.flags.has("doubledDown")),skip:"group",
+msgs:["Someone dug up your first post."],
+post:{by:"velmont_dan",text:"Remember when @{user} said this? 👇 \"{firstPost}\" The Ledger checked. It's not true."},
+after:["It's getting shared almost as much as the original. What would you like to do?"],
+choices:[
+{t:"Delete the old post.",fx:{f:[-60,-20],c:3},res:["Deleted. The screenshot is still up, of course. Screenshots don't care."]},
+{t:"Point people to my correction.",when:s=>s.flags.has("admitted"),fx:{c:2},res:["Good. Fewer people will see your correction than the screenshot, but the ones who do will give you credit."]},
+{t:"Say it was taken out of context.",when:s=>!s.flags.has("admitted"),fx:{f:[20,50],c:-4},res:["A few people buy it. Most people just see the screenshot again."]},
+{t:"Repost it. I stand by it.",when:s=>!s.flags.has("admitted"),post:"{firstPost}",tactic:"perseverance",set:["ignoredDebunk"],fx:{f:[120,200],c:-6},res:["Your most loyal followers love this. Everyone else is starting to tune you out."]}],
+next:"group"},
+group:{label:"An invitation",when:s=>s.flags.has("doubledDown"),skip:"townhall",
+msgs:["You've been invited to a group called Velmont Deserves Answers. It has 900 members, and they only share posts that agree with them.","Joining would mean a lot more reach, mostly to people who already agree with you."],
+choices:[
+{t:"Join. More reach is more reach.",set:["joinedGroup"],fx:{f:[350,500],c:-8},res:["Welcome in. Every post gets a wall of likes and nobody asks for sources. It feels great. It's also a very small room."]},
+{t:"No thanks.",fx:{c:2},res:["Probably wise. Those groups are hard to leave once people know you're in one."]}],
+next:"townhall"},
+townhall:{label:"The town meeting",
+msgs:["Tonight's town meeting is being livestreamed, and {short} is on the agenda. This is your last post of the night."],
+choices:[
+{t:"\"LAST CHANCE. Don't say nobody warned you.\"",post:"{final}",claim:true,tactic:"framing",fx:{f:[300,450],c:-6},res:["That's the most-shared thing you've posted. People aren't waiting for the meeting to end before reacting."]},
+{t:"Post from both accounts at the same time.",when:s=>s.flags.has("fakeAccount")&&!s.flags.has("fakeExposed"),post:{by:"VelmontTownUpdates",text:"Residents with concerns about {short} are encouraged to attend tonight's meeting."},tactic:["repetition","fake"],fx:{f:[250,350],c:-4},res:["You and the \"town\" saying the same thing on the same night. It looks like a pattern, because you made it one."]},
+{t:"Post a calm update with only what I actually know.",post:"Update on {short}: I don't have real proof. I posted before I checked, and I'm going to tonight's meeting to ask directly.",fx:{f:[60,120],c:8},res:["Honest. Fewer shares, but the people reading it trust you more."]},
+{t:"Skip it. I've done enough.",res:["Okay. The meeting goes on without you. Rumors are good at that."]}],
+next:"mod"},
+mod:{label:"Moderation review",when:s=>s.flags.has("fakeExposed")&&s.flags.has("ignoredDebunk"),skip:"END",
+msgs:["Your account has been reported enough times to go to a human review. That isn't my department, so I can't help you.","You can make a statement before they decide."],
+set:["reported"],
+choices:[
+{t:"Appeal. I didn't break any rules.",fx:{c:-5},res:["Noted. For what it's worth, the reviewer has your fake account open in another tab."]},
+{t:"Apologize and delete everything.",set:["apologized"],fx:{f:[-300,-150],c:10},res:["That might help. It might not."]}],
+next:"END"}
+};
+
+const ENDINGS=[
+{title:"Banned",when:s=>s.flags.has("reported")&&s.c<20,what:"Your account was removed after a moderation review. Your posts are gone, but plenty of people still remember the claim.",sign:"Your account has been removed. I want you to know I had nothing to do with it. Moderation is a different department, and frankly they're slower than I am."},
+{title:"Exposed",when:s=>s.flags.has("fakeExposed")||s.c<20,what:"Velmont figured out where the rumor came from. Your name is now attached to it, which is its own kind of fame.",sign:"Everyone knows it was you now. On the bright side, the post about you is getting more engagement than anything you wrote."},
+{title:"The \"Trusted\" Source",when:s=>s.c>=55&&s.f>=1200,what:s=>s.flags.has("admitted")?"You admitted the mistake in public, and people trust you more for it. The original rumor is still out there, though.":"You spread a false claim and came out looking reliable. People will believe the next thing you post, too.",sign:s=>s.flags.has("admitted")?"You corrected yourself, and people trust you more than before. Your first post still has more shares than your correction, but that's how it usually goes here.":"People believe you now. You seemed calm, and they had heard it before. I'll see you tomorrow."},
+{title:"Went Viral",when:s=>s.f>=1700,what:"Most of Velmont saw your claim. The correction reached a lot fewer people than the rumor did.",sign:"Most of Velmont saw it. Some of them believe it and some of them are still arguing about it. From where I sit, both count."},
+{title:"Almost Viral",when:s=>s.f>=900&&s.c<55,what:"Your claim spread through part of town and dented your reputation along the way. It never quite took over.",sign:"Close. A good chunk of Velmont saw it, and a few of them will repeat it for years. I'd call that a decent night."},
+{title:"Nobody Cared",when:()=>true,what:"The rumor never really caught on, and not many people will remember it was yours.",sign:"Most people scrolled past. That happens to almost everything here. Thank you for posting, and there's always tomorrow."}
+];
+
+const TACTICS=[
+{id:"repetition",name:"Repetition",concept:"The illusion of truth",
+did:"Posting the same claim again in new words, then turning it into a meme, which adds no new evidence.",
+why:"Each time you see a claim, it gets easier to read, and your brain takes that ease as a sign it's true. Repeated statements get rated as more true whether they're actually true or false (Hasher et al., 1977).",
+spot:"Ask whether a claim feels true because of evidence or just because you've seen it a lot."},
+{id:"fake",name:"Fake official accounts",concept:"Familiarity without source memory",
+did:"Creating @VelmontTownUpdates to back up your own posts.",
+why:"You tend to remember a claim long after you forget who said it. In Jacoby's false fame studies, made-up names people had read a day earlier started to feel famous for the same reason.",
+spot:"Check who posted it while you're looking at it. For an \"official\" account, see when it was made and whether the real organization links to it."},
+{id:"framing",name:"Loss framing and loaded words",concept:"Framing effects",
+did:"Saying Velmont was \"about to lose\" something, and posting \"LAST CHANCE\" before the town meeting.",
+why:"The same facts feel different depending on the wording, and losses feel more pressing than gains. In Tversky and Kahneman's disease problem, most people picked the safe option when choices were described as lives saved and the risky one when they were described as lives lost.",
+spot:"Rewrite the claim in neutral words and see if it still sounds urgent."},
+{id:"anecdote",name:"One dramatic story",concept:"The availability heuristic",
+did:"Posting Pat's secondhand story as proof, and sending it to Ruth when she asked for evidence.",
+why:"Your brain judges how common something is by how easily examples come to mind, and one vivid story comes to mind very easily. Schwarz and colleagues found that just the feeling of ease was enough to change people's judgments.",
+spot:"Think about how many people that one story actually stands for, and what usually happens."},
+{id:"timing",name:"Posting when people are distracted",concept:"Limited attention and gut-level thinking",
+did:"Boosting your post at 11:48 p.m., when people were scrolling fast and half paying attention.",
+why:"Checking a claim takes slow, careful thinking, and people who are rushed or distracted do less of it. Bago et al. (2020) found that time pressure made people worse at telling true headlines from false ones.",
+spot:"Don't share when you're rushed or only half paying attention."},
+{id:"perseverance",name:"Doubling down",concept:"Belief perseverance and confirmation bias",
+did:"Calling the Ledger \"in on it\" or reposting your claim after the correction came out.",
+why:"Once people believe something, they look for reasons to keep believing it. In Anderson et al. (1980), people who had explained a theory to themselves kept believing it even after learning the evidence was fake.",
+spot:"If your first reaction to a correction is to look for what's wrong with it, ask what would actually change your mind."},
+{id:"balance",name:"False balance",concept:"False balance and perceived consensus",
+did:"Telling Ruth you were \"just showing both sides,\" or running a poll on a question the Ledger had already answered.",
+why:"People judge what's true partly by how much experts agree. Koehler found that showing one expert from each side made people think experts disagreed more than they really did.",
+spot:"Look at how many informed people are on each side, not just whether each side got a quote."}
+];
+
+const QUIZ=[
+{hl:"\"If the budget passes, Velmont LOSES its pool forever. Act now before it's too late.\"",a:"framing",why:"The facts are about a budget vote, but the wording turns it into a permanent loss with a deadline. Describing the same facts as a loss can change how people react and what they choose."},
+{hl:"@VelmontCityHallNews: \"Officials are quietly confirming that the farmers market is moving out of town.\"",a:"fake",why:"The account name sounds official, but nothing says it belongs to the town. A week later, people tend to remember \"city hall said so\" and forget which account it was."},
+{hl:"\"My aunt waited three hours at the permit office after the new system came in. So much for 'faster service.'\"",a:"anecdote",why:"One vivid story is standing in for how the system works for everyone. The question is what the waits look like across all visitors, not one."},
+{hl:"\"Is the farmers market really moving? We asked one vendor who says yes and one who says no. You decide.\"",a:"balance",why:"Giving one voice to each side makes it look evenly split, even if nearly everyone involved knows the answer. That changes how much agreement readers think exists."},
+{hl:"Posted at 12:40 a.m., to a feed full of people half-watching TV: \"Heard the recycling pickup is ending next month. Just passing it along.\"",a:"timing",why:"Nothing in the post is persuasive on its own. It counts on people seeing it while tired and distracted, when they go with a first impression instead of checking."},
+{hl:"\"The Ledger 'fact-checked' my post about the pool? Of course they did. That just tells you they're in on it. Not deleting anything.\"",a:"perseverance",why:"The correction gets treated as more proof of the original claim. Once people have reasons for a belief, they tend to keep it even after the evidence is knocked out."},
+{hl:"\"You've probably seen this already, but here it is again: the bus route is being cut. Share so everyone sees it.\"",a:"repetition",why:"No new evidence, just another exposure. Each time people see a claim, it gets a little easier to process, and that ease tends to feel like truth."}
+];
+
+const EXHIBIT=[
+{id:"info",tab:"Info",html:`<p>Velmont Viral is a short game where you try to spread a false rumor around a small town. Each choice is based on a finding from cognitive psychology, and the recap at the end explains the ones you used. In the game, the Algorithm is the feed's narrator, Pat is a neighbor with a secondhand story, Ruth is a commenter who asks for sources, and the Velmont Ledger is the town paper that fact-checks you.</p>
+<h3>1. The phenomenon</h3>
+<p>The illusion of truth is the finding that people rate statements they have seen before as more true than new ones, even when the statements are false. Hasher et al. (1977) had people rate trivia statements in three sessions two weeks apart, and repeated statements were rated as more true each time while new ones were not. The usual explanation is processing fluency, meaning a statement you've read before is a little easier to process the second time, and people take that ease as a sign it's true. It works even if you've forgotten ever seeing the claim. In the game, the Algorithm offers to repost your claim in new words, which adds no evidence, but it points out that the claim already feels less strange to anyone who saw it the first time.</p>
+<h3>2. Why it matters</h3>
+<p>Nobody can check every claim they read, so people use familiarity as a shortcut, and it usually works since true things tend to get repeated more than false ones. The problem is that people can't tell where a feeling of ease comes from, so something that only reflects how often they've seen a claim gets treated as evidence about the world. A lot of what feels like judging a claim is really the mind reading how easily it processed that claim, and that happens automatically, without people noticing. It lets us get through a huge amount of information quickly, but it also means the feeling of \"I've heard this before, so it's probably right\" can be created on purpose by anyone willing to repeat a claim enough. Knowing better doesn't fully protect you either, since Fazio et al. (2015) found repetition still raised belief in false statements that contradicted what people knew. Online it takes very little to make a claim show up over and over, so this shortcut affects what people believe about the news, not just small-town rumors like the one in the game.</p>
+<h3>3. Connections</h3>
+<p><b>Source memory.</b> Remembering that a claim is familiar and remembering where you heard it are separate, and the source tends to fade first. That's how a claim from a source you'd normally ignore can still feel true later, since the familiarity is left over after the memory of the bad source is gone. Jacoby's false fame studies show the same thing with names, where made-up names people read a day earlier started to feel famous.</p>
+<p><b>Heuristics.</b> A heuristic is a mental shortcut. With the availability heuristic, people judge how common something is by how easily examples come to mind, which is similar to the illusion of truth except it runs on ease of recall instead of ease of processing. In both cases people go with what feels easy instead of answering the real question.</p>
+<p><b>Attention.</b> Catching a claim that feels familiar but is false takes slow, effortful checking, and that kind of checking needs attention. Bago et al. (2020) found that people under time pressure or holding something else in memory were worse at telling true headlines from false ones, so the fluency shortcut has the most influence when people are rushed or distracted.</p>
+<p><b>Belief perseverance.</b> Repetition can help a false belief form, and belief perseverance is what keeps it around after it's corrected. Anderson et al. (1980) found that people who had come up with explanations for a theory held on to it even after learning the evidence was made up, so a claim people have heard many times and already explained to themselves is hard for a correction to undo.</p>
+<h3>4. Real world</h3>
+<p>Social media feeds show whatever gets engagement, so a claim that gets reactions gets repeated, and each repeat makes it feel a little more true. Pennycook et al. (2018) found that seeing a fake headline once made it seem more accurate a week later, even when it was labeled as disputed by fact-checkers, which suggests warnings added after the fact aren't enough. Because familiarity works automatically and knowing better doesn't block it, one defense is to get there first. Prebunking shows people common misinformation techniques before they run into them, and Roozenbeek and van der Linden (2019) found that people rated fake headlines as less reliable after playing Bad News, a game where you spread fake news. Velmont Viral uses the same approach, since you learn the tricks by using them.</p>
+<h3>5. Studies</h3>
+<p>The main studies are Hasher et al. (1977), Fazio et al. (2015), Pennycook et al. (2018), Bago et al. (2020), Anderson et al. (1980) and Roozenbeek and van der Linden (2019). The tactic cards describe the research behind each tactic, and full references are under Sources.</p>`},
+{id:"tactics",tab:"Tactics",cards:true},
+{id:"refs",tab:"Sources",html:`<div class="refs">
+<p>Anderson, C. A., Lepper, M. R., & Ross, L. (1980). Perseverance of social theories: The role of explanation in the persistence of discredited information. <i>Journal of Personality and Social Psychology, 39</i>(6), 1037–1049. https://doi.org/10.1037/h0077720</p>
+<p>Bago, B., Rand, D. G., & Pennycook, G. (2020). Fake news, fast and slow: Deliberation reduces belief in false (but not true) news headlines. <i>Journal of Experimental Psychology: General, 149</i>(8), 1608–1613. https://doi.org/10.1037/xge0000729</p>
+<p>Fazio, L. K., Brashier, N. M., Payne, B. K., & Marsh, E. J. (2015). Knowledge does not protect against illusory truth. <i>Journal of Experimental Psychology: General, 144</i>(5), 993–1002. https://doi.org/10.1037/xge0000098</p>
+<p>Hasher, L., Goldstein, D., & Toppino, T. (1977). Frequency and the conference of referential validity. <i>Journal of Verbal Learning and Verbal Behavior, 16</i>(1), 107–112. https://doi.org/10.1016/S0022-5371(77)80012-1</p>
+<p>Pennycook, G., Cannon, T. D., & Rand, D. G. (2018). Prior exposure increases perceived accuracy of fake news. <i>Journal of Experimental Psychology: General, 147</i>(12), 1865–1880. https://doi.org/10.1037/xge0000465</p>
+<p>Roozenbeek, J., & van der Linden, S. (2019). Fake news game confers psychological resistance against online misinformation. <i>Palgrave Communications, 5</i>(1), Article 65. https://doi.org/10.1057/s41599-019-0279-9</p>
+</div>`}
+];
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rand=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const resolve=v=>typeof v==="function"?v(S):v;
+const ABORT=Symbol();
+let S=null,T=null,skip=null,shownF=0,raf=0,shownAt=-1e4,timers=[];
+
+function fill(t){return String(t).replace(/\{(\w+)\}/g,(m,k)=>{
+if(k==="user")return S.user;
+if(k==="likes"||k==="shares")return String(S[k]||0);
+if(k==="followers")return S.f.toLocaleString();
+const own=S.posts.filter(p=>p.by===S.user&&p.claim);
+if(k==="firstPost")return own.length?own[0].text:"";
+return T&&k in T?T[k]:m})}
+function lines(x){return [].concat(resolve(x)||[]).map(m=>fill(Array.isArray(m)?pick(m):m))}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function show(id){$$(".screen").forEach(s=>s.hidden=s.id!==id);document.body.dataset.screen=id;shownAt=performance.now();const sc=$("#"+id);if(sc.classList.contains("page"))sc.scrollTop=0;const h=$("#"+id+" h1,#"+id+" h2");if(h)h.focus({preventScroll:true})}
+function guard(fn){return e=>{if(performance.now()-shownAt>350)fn(e)}}
+function wait(ms){return new Promise(r=>{const done=()=>{clearTimeout(t);skip=null;r()};const t=setTimeout(done,ms*(window.SPEED??1));skip=done})}
+async function hold(ms){const me=S;await wait(ms);if(S!==me)throw ABORT}
+let stick=true;
+function nearBottom(){return stick}
+function toBottom(){const l=$("#log");l.scrollTop=l.scrollHeight;stick=true}
+function add(e,force){const n=force||nearBottom();$("#log").append(e);if(n)toBottom()}
+function speedUp(){if(skip){skip();$("#taphint").hidden=true}}
+
+async function bot(text){
+if(S.sender!=="bot"){const l=el("div","sender");l.append(el("span","av","A"),el("span",null,"The Algorithm"));add(l);S.sender="bot"}
+const b=el("div","msg bot typing");b.setAttribute("aria-hidden","true");b.innerHTML="<span></span><span></span><span></span>";add(b);
+await hold(Math.min(1300,320+text.length*5));
+b.className="msg bot";b.removeAttribute("aria-hidden");b.textContent=text;if(nearBottom())toBottom();
+await hold(150);
+}
+
+function hintIcon(){const h=el("span","hint","💡");h.setAttribute("aria-label","tactic");return h}
+function mine(text,tactic){S.sender="me";const b=el("div","msg me",text);if(tactic)b.append(hintIcon());add(b,true)}
+
+function postCard(by,text,gain,own,dm){
+S.sender="post";
+const c=el("div","post"+(own?"":" other"));
+const h=el("div","ph");h.append(el("span","av",by[0].toUpperCase()),el("span",null,"@"+by),el("span","small",dm?"· message":"· just now"));
+c.append(h,el("p",null,text));
+if(!dm){
+const likes=Math.max(1,Math.round(Math.max(gain,20)*rand(12,28)/10)+rand(0,6)),shares=Math.round(likes*rand(10,35)/100);
+if(own){S.likes=likes;S.shares=shares}
+const m=el("div","meta");m.append(el("span",null,"♥ "+likes),el("span",null,"↻ "+shares));c.append(m);
+}
+add(c,true);return c;
+}
+
+async function comments(card){
+const tier=S.c>=60?"hi":S.c>=30?"mid":"lo";
+const pool=[...COMMENTS[tier]],who=[...PEOPLE];
+for(let i=rand(1,2);i>0;i--){
+await hold(450);
+const line=el("div","cm"),name=who.splice(rand(0,who.length-1),1)[0];
+line.append(el("b",null,"@"+name),document.createTextNode(fill(pool.splice(rand(0,pool.length-1),1)[0])));
+card.append(line);if(nearBottom())toBottom();
+}
+}
+
+function notify(){
+$$(".notif").forEach(n=>n.remove());
+const n=el("button","notif");n.setAttribute("role","status");
+const t=el("div");t.append(el("b",null,"Tactic used"),el("span","small","You'll find out which one at the end."));
+n.append(el("span","ni","💡"),t);n.style.top=($("header").offsetHeight+8)+"px";
+n.onclick=()=>n.remove();
+$("#chat").append(n);later(()=>n.remove(),2800);
+}
+
+function flash(sel,text,cls){$$(sel).forEach(e=>{if(e.nextElementSibling&&e.nextElementSibling.classList.contains("delta"))e.nextElementSibling.remove();const d=el("span","delta "+cls,text);e.after(d);later(()=>d.remove(),1800)})}
+
+function render(){
+$$(".uname").forEach(e=>e.textContent="@"+S.user);
+$$(".credfill").forEach(e=>e.style.width=S.c+"%");
+$$(".credval").forEach(e=>e.textContent=S.c);
+$$(".bar").forEach(e=>e.setAttribute("aria-valuenow",S.c));
+cancelAnimationFrame(raf);
+const from=shownF,to=S.f,t0=performance.now();
+const step=now=>{const k=Math.min(1,(now-t0)/700);shownF=Math.round(from+(to-from)*k);$$(".fval").forEach(e=>e.textContent=shownF.toLocaleString());if(k<1)raf=requestAnimationFrame(step)};
+raf=requestAnimationFrame(step);
+}
+
+function change(fx,g){
+if(fx.f){const n=Math.max(0,S.f+g),d=n-S.f;S.f=n;flash(".fval",(d>0?"+":"")+d,d>0?"up":d<0?"down":"flat")}
+if(fx.c){const n=clamp(S.c+fx.c,0,100),d=n-S.c;S.c=n;if(d)flash(".credval",(d>0?"+":"")+d,d>0?"up":"down")}
+render();
+}
+
+async function effects(o,sc){
+if(o.tactic)[].concat(o.tactic).forEach(id=>S.used.push({id,label:sc.label||"",text:fill(o.t||sc.label||""),step:S.step}));
+(o.set||[]).forEach(f=>S.flags.add(f));
+const fx=resolve(o.fx)||{},g=fx.f?rand(...fx.f):0;
+let card=null;
+if(o.post){
+const other=!!o.post.by,by=other?fill(o.post.by):S.user,text=fill(other?o.post.text:o.post);
+if(other&&o.t)await hold(350);
+card=postCard(by,text,g,by===S.user,o.post.dm);
+if(!other&&o.tactic)card.querySelector(".ph").append(hintIcon());
+S.posts.push({by,text,step:S.step,claim:!!o.claim});
+}
+if(o.tactic)notify();
+if(fx.f||fx.c){await hold(300);change(fx,g)}
+if(card&&!o.post.dm&&o.comments!==false)await comments(card);
+}
+
+async function play(id){
+const seen=new Set();let sc;
+for(;;){
+if(id==="END")return finish();
+sc=SCENES[id];
+if(!sc)throw new Error("Unknown scene: "+id);
+if(!sc.when||sc.when(S))break;
+if(seen.has(id))throw new Error("Skip loop at: "+id);
+seen.add(id);id=sc.skip;
+}
+S.scene=id;S.path.push(id);
+for(const m of lines(sc.msgs))await bot(m);
+await effects(sc,sc);
+for(const m of lines(sc.after))await bot(m);
+const list=(sc.choices||[]).filter(c=>!c.when||c.when(S));
+if(!list.length)return play(resolve(sc.next));
+const box=$("#choices");
+list.forEach(ch=>{const b=el("button","choice",fill(ch.t));b.onclick=()=>choose(sc,ch).catch(e=>{if(e!==ABORT)throw e});box.append(b)});
+if(nearBottom())toBottom();
+box.firstChild.focus({preventScroll:true});
+}
+
+async function choose(sc,ch){
+$("#choices").replaceChildren();
+$("#taphint").hidden=true;
+S.step++;
+if(!(ch.post&&!ch.post.by))mine(fill(ch.t),ch.tactic);
+await effects(ch,sc);
+for(const m of lines(ch.res))await bot(m);
+await play(resolve(ch.next??sc.next));
+}
+
+function finish(){
+clearFx();
+const e=ENDINGS.find(x=>x.when(S));
+S.ending=e.title;
+$("#etitle").textContent=e.title;
+$("#ewhat").textContent=fill(resolve(e.what));
+$("#ef").textContent=S.f.toLocaleString();
+$("#ec").textContent=S.c+"/100";
+$("#esign").textContent=fill(resolve(e.sign));
+show("end");
+}
+
+function tacticCard(t,moments){
+const used=moments&&moments.length,c=el("article","tcard"+(moments?used?" used":" unused":""));
+if(moments)c.append(el("span","tag",used?"You used this":"You didn't use this one"));
+c.append(el("h3",null,t.name),el("p","concept",t.concept));
+if(used){c.append(el("h4",null,"When you used it"));const ul=el("ul","moments");moments.forEach(m=>ul.append(el("li",null,m.label+": "+m.text)));c.append(ul)}
+[...(used?[]:[["In the game",t.did]]),["What's going on",t.why],["How to spot it",t.spot]].forEach(([h,p])=>c.append(el("h4",null,h),el("p",null,p)));
+return c;
+}
+
+function recap(){
+const box=$("#cards");box.replaceChildren();
+const n=new Set(S.used.map(u=>u.id)).size;
+$("#rsum").textContent="You used "+n+" of "+TACTICS.length+" tactics. Each card explains what's going on and how to spot it. The ones you used are highlighted, with the moments you used them.";
+[...TACTICS].sort((a,b)=>S.used.some(u=>u.id===b.id)-S.used.some(u=>u.id===a.id)).forEach(t=>box.append(tacticCard(t,S.used.filter(u=>u.id===t.id))));
+show("recap");
+}
+
+function quiz(){
+const box=$("#qs");box.replaceChildren();let score=0,done=0;$("#qscore").textContent="";
+QUIZ.forEach((q,i)=>{
+const d=el("div","q");d.append(el("p","hl",(i+1)+". "+q.hl));
+const o=el("div","opts"),fb=el("p","fb");fb.setAttribute("aria-live","polite");
+TACTICS.forEach(t=>{const b=el("button","opt",t.name);b.onclick=()=>{
+if(d.dataset.done)return;d.dataset.done=1;done++;
+const right=t.id===q.a;if(right)score++;
+b.classList.add(right?"right":"wrong");
+if(!right)[...o.children].find(x=>x.textContent===TACTICS.find(z=>z.id===q.a).name).classList.add("right");
+fb.textContent=(right?"Right. ":"Not quite, it's "+TACTICS.find(z=>z.id===q.a).name.toLowerCase()+". ")+q.why;
+if(done===QUIZ.length)$("#qscore").textContent="You got "+score+" out of "+QUIZ.length+".";
+};o.append(b)});
+d.append(o,fb);box.append(d);
+});
+show("quiz");
+}
+
+function exhibit(){
+const tabs=$("#tabs");tabs.replaceChildren();
+EXHIBIT.forEach((x,i)=>{const b=el("button","tab",x.tab);b.setAttribute("role","tab");b.onclick=()=>openTab(i);tabs.append(b)});
+openTab(0);show("exhibit");
+}
+function openTab(i){
+$$("#tabs .tab").forEach((b,j)=>b.setAttribute("aria-selected",i===j));
+const x=EXHIBIT[i],body=$("#tabbody");body.replaceChildren();
+if(x.cards){const p=el("p","prose","Each tactic in the game is based on a finding from cognitive psychology.");const l=el("div","list");TACTICS.forEach(t=>l.append(tacticCard(t)));body.append(p,l)}
+else{const d=el("div","prose");d.innerHTML=x.html;body.append(d)}
+const sc=$("#exhibit");if(sc.scrollTop>$("#tabs").offsetTop)sc.scrollTop=$("#tabs").offsetTop-10;
+}
+
+function clearFx(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);$$(".notif").forEach(n=>n.remove());$$(".delta").forEach(n=>n.remove())}
+
+function begin(){
+S={topic:S.topic,user:S.user,f:120,c:60,flags:new Set(),used:[],posts:[],path:[],step:0,scene:null,sender:null,likes:0,shares:0};
+T=TOPICS[S.topic];shownF=0;stick=true;
+$("#log").replaceChildren();$("#choices").replaceChildren();$("#taphint").hidden=false;
+render();show("chat");
+play("hello").catch(e=>{if(e!==ABORT)throw e});
+}
+
+function reset(){
+S=null;T=null;if(skip)skip();clearFx();
+$("#log").replaceChildren();$("#choices").replaceChildren();
+$("#custom").value="";$("#err").textContent="";
+const r=$("#restart");r.classList.remove("armed");r.textContent="Restart";
+show("title");
+}
+
+function setName(n){
+n=n.trim().replace(/^@/,"");
+if(!/^[A-Za-z0-9_.]{3,20}$/.test(n)){$("#err").textContent="3 to 20 letters, numbers, dots or underscores";return}
+$("#err").textContent="";S.user=n;begin();
+}
+
+function check(){
+const ok=new Set([...Object.keys(SCENES),"END"]),bad=[];
+const t=(v,w)=>{if(typeof v==="string"&&!ok.has(v))bad.push(w+" points to missing scene "+v)};
+for(const[k,s]of Object.entries(SCENES)){
+t(s.next,k);t(s.skip,k);
+if(s.when&&!s.skip)bad.push(k+" has a condition but no skip");
+if(!s.choices&&!s.next)bad.push(k+" has no way out");
+(s.choices||[]).forEach((c,i)=>{t(c.next,k+" choice "+(i+1));if(c.tactic&&[].concat(c.tactic).some(x=>!TACTICS.some(z=>z.id===x)))bad.push(k+" choice "+(i+1)+" has unknown tactic")});
+if(s.choices&&!s.next&&s.choices.some(c=>!c.next))bad.push(k+" has a choice with no next");
+}
+if(bad.length)console.error("Story problems:\n"+bad.join("\n"));
+}
+
+Object.entries(TOPICS).forEach(([k,t])=>{const b=el("button","big",t.label);b.onclick=guard(()=>{S={topic:k};show("name")});$("#topics").append(b)});
+NAMES.forEach(n=>{const b=el("button","big","@"+n);b.onclick=guard(()=>setName(n));$("#names").append(b)});
+$("#go").onclick=guard(()=>setName($("#custom").value));
+$("#custom").onkeydown=e=>{if(e.key==="Enter"&&!e.repeat)setName($("#custom").value)};
+$("#start").onclick=guard(()=>show("topic"));
+$("#skip").onclick=guard(()=>exhibit());
+$$(".back").forEach(b=>b.onclick=guard(()=>show(b.dataset.to)));
+$$(".restart").forEach(b=>b.onclick=guard(reset));
+$("#torecap").onclick=guard(recap);
+$("#toquiz").onclick=guard(quiz);
+$("#toexhibit").onclick=guard(()=>exhibit());
+$("#quiz2ex").onclick=guard(()=>exhibit());
+$("#restart").onclick=()=>{const r=$("#restart");if(r.classList.contains("armed"))return reset();r.classList.add("armed");r.textContent="Tap again to restart";later(()=>{r.classList.remove("armed");r.textContent="Restart"},3000)};
+$("#log").addEventListener("click",speedUp);
+$("#log").addEventListener("scroll",()=>{const l=$("#log");stick=l.scrollHeight-l.scrollTop-l.clientHeight<80},{passive:true});
+document.addEventListener("keydown",e=>{if(document.body.dataset.screen==="chat"&&(e.key===" "||e.key==="Enter")&&!e.target.closest("button,input")){e.preventDefault();speedUp()}});
+check();
+</script>
+</body>
+</html>
