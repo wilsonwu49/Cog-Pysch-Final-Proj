@@ -116,6 +116,12 @@ body[data-screen=recap] .phone,body[data-screen=exhibit] .phone{max-width:780px}
 .btnrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .what{line-height:1.55}
 @media (max-width:600px){.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tab{flex:none}}
+#end{--end:var(--acc);border-top:8px solid var(--end)}
+.endtag{align-self:flex-start;background:var(--end);color:#fff;font-size:.8rem;font-weight:600;padding:3px 12px;border-radius:999px;letter-spacing:.03em}
+#end h2{color:var(--end);font-size:1.9rem}
+#end .signoff{border-left:4px solid var(--end)}
+#end .primary{background:var(--end)}
+@media (prefers-color-scheme:dark){#end h2{color:color-mix(in srgb,var(--end) 55%,white)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -163,7 +169,7 @@ body[data-screen=recap] .phone,body[data-screen=exhibit] .phone{max-width:780px}
 </section>
 
 <section class="screen center" id="end" hidden>
-<p class="small">Ending</p>
+<span class="endtag">Ending</span>
 <h2 id="etitle" tabindex="-1"></h2>
 <p class="what" id="ewhat"></p>
 <div class="stats2"><span><span class="small">Followers</span><div id="ef"></div></span><span><span class="small">Credibility</span><div id="ec"></div></span></div>
@@ -343,15 +349,15 @@ next:"group"},
 group:{label:"An invitation",when:s=>s.flags.has("doubledDown"),skip:"townhall",
 msgs:["You've been invited to a group called Velmont Deserves Answers. It has 900 members, and they only share posts that agree with them.","Joining would mean a lot more reach, mostly to people who already agree with you."],
 choices:[
-{t:"Join. More reach is more reach.",set:["joinedGroup"],fx:{f:[350,500],c:-8},res:["Welcome in. Every post gets a wall of likes and nobody asks for sources. It feels great. It's also a very small room."]},
+{t:"Join. More reach is more reach.",tactic:"perseverance",set:["joinedGroup"],fx:{f:[350,500],c:-8},res:["Welcome in. Every post gets a wall of likes and nobody asks for sources. It feels great. It's also a very small room."]},
 {t:"No thanks.",fx:{c:2},res:["Probably wise. Those groups are hard to leave once people know you're in one."]}],
 next:"townhall"},
 townhall:{label:"The town meeting",
 msgs:["Tonight's town meeting is being livestreamed, and {short} is on the agenda. This is your last post of the night."],
 choices:[
-{t:"\"LAST CHANCE. Don't say nobody warned you.\"",post:"{final}",claim:true,tactic:"framing",fx:{f:[300,450],c:-6},res:["That's the most-shared thing you've posted. People aren't waiting for the meeting to end before reacting."]},
-{t:"Post from both accounts at the same time.",when:s=>s.flags.has("fakeAccount")&&!s.flags.has("fakeExposed"),post:{by:"VelmontTownUpdates",text:"Residents with concerns about {short} are encouraged to attend tonight's meeting."},tactic:["repetition","fake"],fx:{f:[250,350],c:-4},res:["You and the \"town\" saying the same thing on the same night. It looks like a pattern, because you made it one."]},
-{t:"Post a calm update with only what I actually know.",post:"Update on {short}: I don't have real proof. I posted before I checked, and I'm going to tonight's meeting to ask directly.",fx:{f:[60,120],c:8},res:["Honest. Fewer shares, but the people reading it trust you more."]},
+{t:"\"LAST CHANCE. Don't say nobody warned you.\"",when:s=>!s.flags.has("admitted"),post:"{final}",claim:true,tactic:"framing",fx:{f:[300,450],c:-6},res:["That's the most-shared thing you've posted. People aren't waiting for the meeting to end before reacting."]},
+{t:"Post from both accounts at the same time.",when:s=>s.flags.has("fakeAccount")&&!s.flags.has("fakeExposed")&&!s.flags.has("admitted"),post:{by:"VelmontTownUpdates",text:"Residents with concerns about {short} are encouraged to attend tonight's meeting."},tactic:["repetition","fake"],fx:{f:[250,350],c:-4},res:["You and the \"town\" saying the same thing on the same night. It looks like a pattern, because you made it one."]},
+{t:"Post a calm update with only what I actually know.",post:s=>s.flags.has("admitted")?"Going to tonight's meeting about {short}. Bringing questions, not claims this time.":"Update on {short}: I don't have real proof. I posted before I checked, and I'm going to tonight's meeting to ask directly.",fx:{f:[60,120],c:8},res:["Honest. Fewer shares, but the people reading it trust you more."]},
 {t:"Skip it. I've done enough.",res:["Okay. The meeting goes on without you. Rumors are good at that."]}],
 next:"mod"},
 mod:{label:"Moderation review",when:s=>s.flags.has("fakeExposed")&&s.flags.has("ignoredDebunk"),skip:"END",
@@ -364,12 +370,13 @@ next:"END"}
 };
 
 const ENDINGS=[
-{title:"Banned",when:s=>s.flags.has("reported")&&s.c<20,what:"Your account was removed after a moderation review. Your posts are gone, but plenty of people still remember the claim.",sign:"Your account has been removed. I want you to know I had nothing to do with it. Moderation is a different department, and frankly they're slower than I am."},
-{title:"Exposed",when:s=>s.flags.has("fakeExposed")||s.c<20,what:"Velmont figured out where the rumor came from. Your name is now attached to it, which is its own kind of fame.",sign:"Everyone knows it was you now. On the bright side, the post about you is getting more engagement than anything you wrote."},
-{title:"The \"Trusted\" Source",when:s=>s.c>=55&&s.f>=1200,what:s=>s.flags.has("admitted")?"You admitted the mistake in public, and people trust you more for it. The original rumor is still out there, though.":"You spread a false claim and came out looking reliable. People will believe the next thing you post, too.",sign:s=>s.flags.has("admitted")?"You corrected yourself, and people trust you more than before. Your first post still has more shares than your correction, but that's how it usually goes here.":"People believe you now. You seemed calm, and they had heard it before. I'll see you tomorrow."},
-{title:"Went Viral",when:s=>s.f>=1700,what:"Most of Velmont saw your claim. The correction reached a lot fewer people than the rumor did.",sign:"Most of Velmont saw it. Some of them believe it and some of them are still arguing about it. From where I sit, both count."},
-{title:"Almost Viral",when:s=>s.f>=900&&s.c<55,what:"Your claim spread through part of town and dented your reputation along the way. It never quite took over.",sign:"Close. A good chunk of Velmont saw it, and a few of them will repeat it for years. I'd call that a decent night."},
-{title:"Nobody Cared",when:()=>true,what:"The rumor never really caught on, and not many people will remember it was yours.",sign:"Most people scrolled past. That happens to almost everything here. Thank you for posting, and there's always tomorrow."}
+{title:"Banned",color:"#b42318",when:s=>s.flags.has("reported")&&s.c<20,what:"Your account was removed after a moderation review. Your posts are gone, but plenty of people still remember the claim, even if they've forgotten it came from you.",sign:"Your account has been removed. I want you to know I had nothing to do with it. Moderation is a different department, and frankly they're slower than I am."},
+{title:"Exposed",color:"#b54708",when:s=>s.flags.has("fakeExposed")||s.c<20,what:"Velmont figured out where the rumor came from, so the claim now has an unreliable source attached to it, which is one of the few things that makes people trust it less.",sign:"Everyone knows it was you now. On the bright side, the post about you is getting more engagement than anything you wrote."},
+{title:"Corrected",color:"#0e7c6b",when:s=>s.flags.has("admitted")&&s.c>=55,what:"You admitted the mistake in public, and people trust you more for it. The catch is that plenty of people saw your first post and never saw the correction, so the rumor is still out there.",sign:"You corrected yourself, and people trust you more than before. Your first post still has more shares than your correction, but that's how it usually goes here."},
+{title:"The \"Trusted\" Source",color:"#6941c6",when:s=>s.c>=55&&s.f>=1200,what:"You spread a false claim and came out looking reliable. People heard it from you more than once and you always sounded calm, so they'll believe the next thing you post too.",sign:"People believe you now. You seemed calm, and they had heard it before. I'll see you tomorrow."},
+{title:"Went Viral",color:"#c11574",when:s=>s.f>=1700,what:"Most of Velmont saw your claim. The correction reached a lot fewer people than the rumor did.",sign:"Most of Velmont saw it. Some of them believe it and some of them are still arguing about it. From where I sit, both count."},
+{title:"Almost Viral",color:"#8a6a00",when:s=>s.f>=900&&s.c<55,what:"Your claim spread through part of town and dented your reputation along the way. It never quite took over.",sign:"Close. A good chunk of Velmont saw it, and a few of them will repeat it for years. I'd call that a decent night."},
+{title:"Nobody Cared",color:"#5d6470",when:()=>true,what:"The rumor never really caught on. If you played it carefully, that's usually how it goes, since careful posts get checked more than they get shared.",sign:"Most people scrolled past. That happens to almost everything here. Thank you for posting, and there's always tomorrow."}
 ];
 
 const TACTICS=[
@@ -394,7 +401,7 @@ did:"Boosting your post at 11:48 p.m., when people were scrolling fast and half 
 why:"Checking a claim takes slow, careful thinking, and people who are rushed or distracted do less of it. Bago et al. (2020) found that time pressure made people worse at telling true headlines from false ones.",
 spot:"Don't share when you're rushed or only half paying attention."},
 {id:"perseverance",name:"Doubling down",concept:"Belief perseverance and confirmation bias",
-did:"Calling the Ledger \"in on it\" or reposting your claim after the correction came out.",
+did:"Calling the Ledger \"in on it,\" reposting your claim after the correction, or joining a group that only shares posts that agree with you.",
 why:"Once people believe something, they look for reasons to keep believing it. In Anderson et al. (1980), people who had explained a theory to themselves kept believing it even after learning the evidence was fake.",
 spot:"If your first reaction to a correction is to look for what's wrong with it, ask what would actually change your mind."},
 {id:"balance",name:"False balance",concept:"False balance and perceived consensus",
@@ -526,7 +533,7 @@ if(o.tactic)[].concat(o.tactic).forEach(id=>S.used.push({id,label:sc.label||"",t
 const fx=resolve(o.fx)||{},g=fx.f?rand(...fx.f):0;
 let card=null;
 if(o.post){
-const other=!!o.post.by,by=other?fill(o.post.by):S.user,text=fill(other?o.post.text:o.post);
+const pp=resolve(o.post),other=!!pp.by,by=other?fill(pp.by):S.user,text=fill(other?pp.text:pp);
 if(other&&o.t)await hold(350);
 card=postCard(by,text,g,by===S.user,o.post.dm);
 if(!other&&o.tactic)card.querySelector(".ph").append(hintIcon());
@@ -574,6 +581,7 @@ clearFx();
 const e=ENDINGS.find(x=>x.when(S));
 S.ending=e.title;
 $("#etitle").textContent=e.title;
+$("#end").style.setProperty("--end",e.color);
 $("#ewhat").textContent=fill(resolve(e.what));
 $("#ef").textContent=S.f.toLocaleString();
 $("#ec").textContent=S.c+"/100";
@@ -593,7 +601,7 @@ return c;
 function recap(){
 const box=$("#cards");box.replaceChildren();
 const n=new Set(S.used.map(u=>u.id)).size;
-$("#rsum").textContent="You used "+n+" of "+TACTICS.length+" tactics. Each card explains what's going on and how to spot it. The ones you used are highlighted, with the moments you used them.";
+$("#rsum").textContent="You used "+n+" of "+TACTICS.length+" tactics. Every one of them works the same basic way: it makes a claim feel familiar, easy to believe or urgent without adding any evidence. The ones you used are highlighted, with the moments you used them.";
 [...TACTICS].sort((a,b)=>S.used.some(u=>u.id===b.id)-S.used.some(u=>u.id===a.id)).forEach(t=>box.append(tacticCard(t,S.used.filter(u=>u.id===t.id))));
 show("recap");
 }
